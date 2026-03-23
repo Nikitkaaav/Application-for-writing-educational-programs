@@ -1,0 +1,502 @@
+﻿@model HomeViewModel
+
+@{
+    string[] levelNames = new string[6] {"запоминать", "понимать", "применять", "анализировать", "оценивать", "создавать"};
+
+    // examples for each level (2-3 examples per level). Modify texts as needed.
+    string[][] examples = new string[6][] {
+        new string[] { "Перечислять ключевые понятия по теме", "Определять основные термины" },
+        new string[] { "Объяснять принципы работы метода", "Описывать процесс на примере" },
+        new string[] { "Применять метод к практической задаче", "Решать задачи с использованием алгоритма" },
+        new string[] { "Анализировать причины и следствия в примере", "Сравнивать подходы и делать выводы" },
+        new string[] { "Оценивать качество решения по критериям", "Критически анализировать результаты" },
+        new string[] { "Создавать проект/решение на основе требований", "Разрабатывать новый подход для задачи" }
+    };
+    var examplesJson = System.Text.Json.JsonSerializer.Serialize(examples);
+    var levelsJson = System.Text.Json.JsonSerializer.Serialize(levelNames);
+}
+
+<div class="container">
+        <main role="main" class="pb-3">
+
+        <body class="bg-light">
+    
+            <div class="container">
+              <main>
+                    <div class="container">
+                        <h2>Инструкция</h2>
+                        <p class="lead" style="text-align: justify;">
+                            Впишите планируемые результаты обучения в форме глагола в инфинитиве (например, "решать задачи").
+                            Для каждого уровня  укажите один или несколько результатов. Не используйте вспомогательные фразы
+                            («умеет», «может»). Формулировки должны быть конкретными и измеримыми (SMART).
+                            Нажмите «?» рядом с уровнем, чтобы увидеть примеры. Для добавления дополнительного результата используйте «Добавить поле».
+                        </p>
+                    </div>
+                    <!-- Examples modal -->
+                    <div class="modal fade" id="examplesModal" tabindex="-1" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title">Примеры формулировок</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body" id="examplesModalBody">
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="content">
+                        <div class="mb-3">
+                            <label for="courseName" class="form-label"><strong>Название дисциплины</strong></label>
+                            <input type="text" id="courseName" class="form-control" placeholder="Введите название дисциплины (например: Математический анализ)" />
+                        </div>
+                        @for (int i = 1; i < 7; i++)
+                        {
+                            <h4 style="margin-top: 30px;">
+                                Уровень @i: @levelNames[i - 1]
+                                <button type="button" class="btn btn-sm btn-outline-secondary" style="margin-left:10px;" onclick="ShowExamples(@i);">?</button>
+                            </h4>
+
+                            <div class="input-group">
+                                <input type="text" name="str" id="str-@i" class="form-control" value="@Model.inputText.ElementAt(i - 1)" oninput="UpdateSearchList(@i);" onfocus="focusFunction(@i);" />
+                            </div>
+
+                            <div id="wordList-@i" style="display: none; max-height: 300px; overflow: auto;">
+                                @Html.Partial("VerbsList", Tuple.Create(Model.allVerbs.ElementAt(i - 1).ToList(), i))
+                            </div>
+
+                            <div id="wordList2-@i" style="display: none; max-height: 300px; overflow: auto;">
+                                @Html.Partial("NounsList", Tuple.Create(Model.allNouns.ElementAt(i - 1).ToList(), i))
+                            </div>
+
+                            <div id="warningMessage-@i" class="alert alert-warning mt-2" role="alert" style="display: none;">
+                                Обратите внимание на глагол, который Вы написали!
+                            </div>
+
+                            @* allow more extra input lines per level by rendering a larger set of hidden inputs *@
+                            // maximum number of extra input lines per level (change as needed)
+                            int maxExtra = 10;
+                            for (int j = 1; j <= maxExtra; j++)
+                            {
+                                int num = j * 7 + i;
+                                <div id="input-line-@num" style="margin-top: 10px; display: none;" data-level="@i">
+                                    <div class="input-group">
+                                        <input type="text" name="str" id="str-@num" class="form-control" value="" oninput="UpdateSearchList(@num);" onfocus="focusFunction(@num);" />
+                                        <button type="button" class="btn btn-sm btn-outline-danger" style="margin-left:6px;" onclick="RemoveInputLine(@num);">Удалить</button>
+                                    </div>
+
+                                    <div id="wordList-@num" style="display: none; max-height: 300px; overflow: auto;">
+                                        @Html.Partial("VerbsList", Tuple.Create(Model.allVerbs.ElementAt(i - 1).ToList(), num))
+                                    </div>
+
+                                    <div id="wordList2-@num" style="display: none; max-height: 300px; overflow: auto;">
+                                        @Html.Partial("NounsList", Tuple.Create(Model.allNouns.ElementAt(i - 1).ToList(), num))
+                                    </div>
+
+                                    <div id="warningMessage-@num" class="alert alert-warning mt-2" role="alert" style="display: none;">
+                                        Обратите внимание на глагол, который Вы написали!
+                                    </div>
+                                </div>
+                            }
+
+                            <button class="col-12 btn btn-sm btn-outline-primary" style="margin-top: 10px; padding-top: 5px; padding-bottom: 5px;" onclick="AddInputLine(@i);">
+                                <h6>Добавить поле</h6>
+                            </button>
+                        }
+                    </div>
+                    
+                    <button id="save-button" type="button" class="col-12 btn btn-sm btn-primary" style="margin-top: 30px; padding-top: 10px; padding-bottom: 10px;" onclick="SaveNewVerbs();">
+                        <h5>Отправить результаты</h5>
+                    </button>
+
+                    <button id="export-button" type="button" class="col-12 btn btn-sm btn-outline-success" style="margin-top: 10px; padding-top: 10px; padding-bottom: 10px;" onclick="ExportToTxt();">
+                        <h6>Экспорт в TXT</h6>
+                    </button>
+
+                    <div id="successMessage" class="mt-2" style="display: none;">
+                        <div class="alert alert-success mt-2" role="alert">Планируемые результаты обучения успешно сохранены!</div>
+                    </div>
+                    
+              </main>
+            
+              <footer class="my-5 pt-5 text-muted text-center text-small">
+                    <p class="mb-1">© Курсовая работа 2024 Омирбековой Дарии </p>
+                
+              </footer>
+            </div>
+            
+            
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+            
+                <script src="form-validation.js" crossorigin="anonymous"></script>
+              
+            
+            </body>
+
+        </main>
+    </div>
+
+
+@section pageScripts {
+    <script>
+        // examples are serialized server-side
+        var EXAMPLES = @Html.Raw(examplesJson);
+        var LEVEL_NAMES = @Html.Raw(levelsJson);
+        // debug helpers: ensure ShowExamples available
+        function ShowExamples(level) {
+            try {
+                console.log('ShowExamples called for level', level);
+                if (!EXAMPLES || !EXAMPLES[level - 1]) {
+                    console.warn('No examples for level', level);
+                    return;
+                }
+                var items = EXAMPLES[level - 1];
+                var html = '<ul>';
+                for (var i = 0; i < items.length; i++) {
+                    html += '<li>' + items[i] + '</li>';
+                }
+                html += '</ul>';
+                var body = document.getElementById('examplesModalBody');
+                if (body) body.innerHTML = html;
+                var modalEl = document.getElementById('examplesModal');
+                if (modalEl && window.bootstrap) {
+                    var modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                } else if (modalEl) {
+                    // bootstrap not loaded
+                    alert(items.join('\n'));
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        // Max number of extra input lines per level. Keep in sync with server-side maxExtra.
+        var MAX_EXTRA = 10;
+
+        function focusFunction(i) {
+            i = parseInt(i);
+            UpdateSearchList(i);
+
+            // blur all other inputs except the one in focus
+            for (var level = 1; level <= 6; level++) {
+                if (level !== i) blurFunction(level);
+                for (var j = 1; j <= MAX_EXTRA; j++) {
+                    var num = j * 7 + level;
+                    if (num !== i) blurFunction(num);
+                }
+            }
+        };
+
+        function ExportToTxt() {
+            var lines = [];
+            // include discipline name if provided
+            var courseEl = document.getElementById('courseName');
+            if (courseEl) {
+                var courseName = courseEl.value.trim();
+                if (courseName) {
+                    lines.push('Дисциплина: ' + courseName);
+                    lines.push('');
+                }
+            }
+            for (var level = 1; level <= 6; level++) {
+                var header = 'Уровень ' + level + ': ' + (LEVEL_NAMES && LEVEL_NAMES[level-1] ? LEVEL_NAMES[level-1] : '');
+                lines.push(header);
+                for (var j = 0; j <= MAX_EXTRA; j++) {
+                    var num = j * 7 + level;
+                    var idStr = 'str-' + num;
+                    var input = document.getElementById(idStr);
+                    if (!input) continue;
+                    var text = input.value.trim();
+                    if (!text) continue;
+                    // normalize spacing
+                    text = text.replace(/\s+/g, ' ');
+                    lines.push('- ' + text);
+                }
+                lines.push('');
+            }
+
+            if (lines.length === 0) {
+                alert('Нет данных для экспорта');
+                return;
+            }
+
+            var blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+            var filename = 'results.txt';
+            if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+                window.navigator.msSaveOrOpenBlob(blob, filename);
+            } else {
+                var a = document.createElement('a');
+                var url = URL.createObjectURL(blob);
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(url); document.body.removeChild(a); }, 100);
+            }
+        };
+
+        document.addEventListener("click", function (event) {
+            var targetDiv = document.getElementById("content");
+            var clickedInsideTargetDiv = targetDiv.contains(event.target);
+            if (!clickedInsideTargetDiv) {
+                clickOutOfInput()
+            }
+        });
+
+        function clickOutOfInput() {
+            for (var level = 1; level <= 6; level++) {
+                blurFunction(level);
+                for (var j = 1; j <= MAX_EXTRA; j++) {
+                    var num = j * 7 + level;
+                    blurFunction(num);
+                }
+            }
+        };
+
+        function autoInput(str, i) {
+            var paragraphValue = document.getElementById(str).innerText;
+
+            var idStr = "str-" + i;
+            document.getElementById(idStr).value = paragraphValue + ' ';
+
+            UpdateSearchList(i);
+        };
+
+        function autoInputNoun(str, i) {
+            var paragraphValue = document.getElementById(str).innerText;
+            var idStr = "str-" + i;
+
+            var inputText = document.getElementById(idStr).value;
+            var words = inputText.split(' ');
+
+            words[1] = paragraphValue;
+            document.getElementById(idStr).value = words[0] + ' ' + words[1] + ' ';
+            UpdateSearchList(i);
+        };
+
+        function blurFunction(i) {
+            var idStr = "str-" + i;
+            var wordListDiv = "wordList-" + i;
+            var wordList2Div = "wordList2-" + i;
+            var el1 = document.getElementById(wordListDiv);
+            var el2 = document.getElementById(wordList2Div);
+            if (el1) el1.style.display = "none";
+            if (el2) el2.style.display = "none";
+        };
+
+        function UpdateSearchList(i) {
+            var idStr = "str-" + i;
+            var wordList = "#wordList-" + i;
+            var inputEl = document.getElementById(idStr);
+            if (!inputEl) return;
+            var inputText = inputEl.value;
+            var words = inputText.split(' ');
+
+            document.getElementById('successMessage').style.display = 'none';
+
+            if (words.length <= 1) {
+                var wordListDiv = "wordList-" + i;
+                var wordList2Div = "wordList2-" + i;
+                document.getElementById(wordListDiv).style.display = "block";
+                document.getElementById(wordList2Div).style.display = "none";
+
+                $.ajax({
+                    url: '@Url.Action("GetVerb", "Home")',
+                    type: 'POST',
+                    dataType: 'html',
+                    data: {
+                        verb: words[0],
+                        str: inputText,
+                        level: i
+                    },
+                    success: function (data) {
+                        $(wordList).html(data);
+
+                        var warningId = "warningMessage-" + i;
+                        var items = $(wordList).find('.list-group-item');
+
+                        if (items.length === 0 && words[0]) {
+                            // no verbs found for this level — check if verb exists on other levels
+                            checkVerbMismatch(words[0], i);
+                            document.getElementById(wordListDiv).style.display = "none";
+                        } else {
+                            // hide mismatch warning if any
+                            var warningEl = document.getElementById(warningId);
+                            if (warningEl) warningEl.style.display = 'none';
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+
+            } else if (words.length < 3) {
+                UpdateNounSearchList(i);
+            } else {
+                var wordListDiv = "wordList-" + i;
+                var wordList2Div = "wordList2-" + i;
+                document.getElementById(wordListDiv).style.display = "none";
+                document.getElementById(wordList2Div).style.display = "none";
+            }
+            return;
+        };
+
+        function UpdateNounSearchList(i) {
+            var idStr = "str-" + i;
+            var wordList2 = "#wordList2-" + i;
+
+            var wordListDiv = "wordList-" + i;
+            var wordList2Div = "wordList2-" + i;
+            document.getElementById(wordListDiv).style.display = "none";
+            document.getElementById(wordList2Div).style.display = "block";
+
+            var inputText = document.getElementById(idStr).value;
+            var words = inputText.split(' ');
+
+            $.ajax({
+                url: '@Url.Action("GetNoun", "Home")',
+                type: 'POST',
+                dataType: 'html',
+                data: {
+                    noun: words[1],
+                    verb: words[0],
+                    level: i
+                },
+                success: function (data) {
+                    $(wordList2).html(data);
+                },
+                error: function (xhr, status, error) {
+                    console.error(xhr.responseText);
+                }
+            });
+        };
+
+        function checkVerbMismatch(term, inputIndex) {
+            $.ajax({
+                url: '@Url.Action("GetVerbInfo", "Home")',
+                type: 'POST',
+                dataType: 'json',
+                data: { verb: term },
+                success: function (res) {
+                    var warningEl = document.getElementById('warningMessage-' + inputIndex);
+                    if (!warningEl) return;
+
+                    if (res && res.length > 0) {
+                        // collect unique levels
+                        var levels = [];
+                        for (var k = 0; k < res.length; k++) {
+                            var lvl = res[k].level;
+                            if (levels.indexOf(lvl) === -1) levels.push(lvl);
+                        }
+
+                        var html = '<div>Найден(ы) глагол(ы) на уровне(ях): ' + levels.join(', ') + '.\u00A0';
+                        html += 'Если это тот же глагол, переместить поле на соответствующий уровень?</div>';
+                        for (var m = 0; m < levels.length; m++) {
+                            var lvl = levels[m];
+                            html += '<button type="button" class="btn btn-sm btn-link" onclick="MoveInputToLevel(' + inputIndex + ', ' + lvl + ');">Переместить на уровень ' + lvl + '</button>';
+                        }
+                        html += '<button type="button" class="btn btn-sm btn-link text-danger" onclick="(function(){document.getElementById(\'warningMessage-' + inputIndex + '\').style.display=\'none\';})();">Закрыть</button>';
+
+                        warningEl.innerHTML = html;
+                        warningEl.style.display = 'block';
+                    } else {
+                        // no matches anywhere — keep generic warning
+                        warningEl.innerText = 'Обратите внимание на глагол, который Вы написали!';
+                        warningEl.style.display = 'block';
+                    }
+                },
+                error: function () { }
+            });
+        };
+
+        function MoveInputToLevel(currentNum, newLevel) {
+            var sourceId = 'str-' + currentNum;
+            var sourceEl = document.getElementById(sourceId);
+            if (!sourceEl) return;
+            var value = sourceEl.value;
+
+            // put value into main input of target level
+            var targetMainId = 'str-' + newLevel;
+            var targetEl = document.getElementById(targetMainId);
+            if (targetEl) {
+                targetEl.value = value;
+                // trigger update for target
+                UpdateSearchList(newLevel);
+            }
+
+            // hide and clear source
+            sourceEl.value = '';
+            var sourceBlock = document.getElementById('input-line-' + currentNum);
+            if (sourceBlock) sourceBlock.style.display = 'none';
+
+            // hide warning for source
+            var warning = document.getElementById('warningMessage-' + currentNum);
+            if (warning) warning.style.display = 'none';
+        };
+
+        function SaveNewVerbs() {
+            for (var i = 1; i < 7; i++) {
+                for (var j = 0; j <= MAX_EXTRA; j++) {
+                    var num = j * 7 + i;
+
+                    var idStr = "str-" + num;
+                    var inputEl = document.getElementById(idStr);
+                    if (!inputEl) continue;
+                    var inputText = inputEl.value;
+                    var words = inputText.trim().split(' ');
+                    if (!words[0]) continue;
+
+                    $.ajax({
+                        url: '@Url.Action("SaveVerb", "Home")',
+                        type: 'POST',
+                        dataType: 'html',
+                        data: {
+                            newVerb: words[0],
+                            level: num
+                        },
+                        success: function (data) {
+                            document.getElementById('successMessage').style.display = 'block';
+                        },
+                        error: function (xhr, status, error) {
+                            console.error(xhr.responseText);
+                        }
+                    });
+                }
+            }
+        };
+
+        function AddInputLine(level) {
+            level = parseInt(level);
+            for (var j = 1; j <= MAX_EXTRA; j++) {
+                var num = j * 7 + level;
+                var blockId = "input-line-" + num;
+                var el = document.getElementById(blockId);
+                if (el && el.style.display === 'none') {
+                    el.style.display = 'block';
+                    // focus the new input
+                    var input = document.getElementById('str-' + num);
+                    if (input) input.focus();
+                    break;
+                }
+            }
+        };
+        
+        function RemoveInputLine(num) {
+            var idStr = 'str-' + num;
+            var input = document.getElementById(idStr);
+            if (input) input.value = '';
+
+            // hide suggestion lists and warning for this input
+            blurFunction(num);
+            var warning = document.getElementById('warningMessage-' + num);
+            if (warning) warning.style.display = 'none';
+
+            var block = document.getElementById('input-line-' + num);
+            if (block) block.style.display = 'none';
+        };
+    </script>
+}

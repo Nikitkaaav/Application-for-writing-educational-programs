@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=sql.bsite.net\\MSSQL2016;Database=eoc26_2_0;User Id=eoc26_2_0;Password=5;MultipleActiveResultSets=true;TrustServerCertificate=true;Encrypt=false"
+  }
+}
